@@ -1,0 +1,47 @@
+# Current-layout Core 22 measurements (Apple M2 Max, macOS arm64, 2026-11-27)
+# Build: Apple clang version 21.0.0 (clang-2100.4.1.1), Release (-DCMAKE_BUILD_TYPE=Release -DQC_WERROR=ON -DQC_NATIVE=OFF, libc++)
+# Revision provenance (SHA-256 of measured source files, configured to be checked 1-to-1 in .github/workflows/ci.yml):
+#   CMakeLists.txt                     faf0e4dacb2faa7fddf08e7343e78d24e595d0d2060dc7a424d4f16cec3c1ad0
+#   core22_aad/include/qc/aad.hpp      7bf4606f55670f42947ec6af4f1407fdf0d22dd1bb6fc9558f3876d5b6ddbed2
+#   core22_aad/include/qc/mc_asian.hpp 5518a250aea8d143649aee802f3bb8dbd002745c35c83772562c26712d20c101
+#   bench/bench_aad.cpp                ff311cc0436ea1f8111511b9684a763a781a3e442b50c26b82b849fb9c5cb86b
+# Note: `tape per path` and `peak live logical tape (1 worker)` report observed single-worker maxima
+# across all paths in the 1-thread run (`513 nodes / 1765 entries` in the 1,000-path run; observed
+# peak `2729 nodes / 6249 entries / 169.9 KB live` in the 100,000-path run; `bench_aad.cpp` prints
+# single-worker maxima without tagging which evaluation branch produced the peak).
+
+=== ./build/bench_aad 1000 252 ===
+Asian call, 252 steps, 1000 paths, 505 inputs (spot, 252 vols, 252 rates)
+
+1 thread
+  price only (double)                         14.8 ms   (price 5.043228)
+  price + 505 greeks, AAD statement tape       39.5 ms   2.7x price
+  price + 505 greeks, AAD operation tape       64.2 ms   4.3x price
+  bump and revalue                          7496.6 ms   506x price (estimated, one-sided bumps)
+  tape per path: statement 513 nodes / 1765 entries, operation 2025 nodes / 3277 entries
+  peak live logical tape (1 worker): statement 71.8 KB (alloc 102.0 KB), operation 138.6 KB (alloc 209.2 KB)
+
+12 threads requested, 12 active workers (capped at the path count)
+  price only (double)                          3.7 ms   (price 5.043228)
+  price + 505 greeks, AAD statement tape       10.2 ms   2.8x price
+
+consistency: max |price/greek| difference across tapes/threads = 1.61e-15 (ok)
+delta 0.554094, total vega 21.973385, total rho 23.438908
+
+=== ./build/bench_aad 100000 252 ===
+Asian call, 252 steps, 100000 paths, 505 inputs (spot, 252 vols, 252 rates)
+
+1 thread
+  price only (double)                       1529.5 ms   (price 5.160894)
+  price + 505 greeks, AAD statement tape     3395.7 ms   2.2x price
+  price + 505 greeks, AAD operation tape     5011.3 ms   3.3x price
+  bump and revalue                        773916.5 ms   506x price (estimated, one-sided bumps)
+  tape per path: statement 2729 nodes / 6249 entries, operation 7218 nodes / 10738 entries
+  peak live logical tape (1 worker): statement 169.9 KB (alloc 204.1 KB), operation 332.0 KB (alloc 516.7 KB)
+
+12 threads requested, 12 active workers (capped at the path count)
+  price only (double)                        289.3 ms   (price 5.160894)
+  price + 505 greeks, AAD statement tape      830.5 ms   2.9x price
+
+consistency: max |price/greek| difference across tapes/threads = 1.74e-13 (ok)
+delta 0.562646, total vega 22.495203, total rho 23.804135

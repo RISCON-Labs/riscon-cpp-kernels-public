@@ -1,0 +1,57 @@
+
+[2D Laplacian 50x50]  n = 2500, nnz(upper) = 7400
+  ordering          nnz(L)   order ms   factor ms   solve ms     resid
+  natural           122549        0.6        1.35      0.196   6.8e-13
+  RCM                84525        0.8        0.84      0.148   5.1e-13
+  min-degree         35769        7.1        0.43      0.056   6.3e-13
+  AMD                32801        2.3        0.41      0.057   7.4e-13
+
+[2D Laplacian 100x100]  n = 10000, nnz(upper) = 29800
+  ordering          nnz(L)   order ms   factor ms   solve ms     resid
+  natural           990099        3.5       23.36      1.595   4.3e-12
+  RCM               671550        3.8       11.87      1.163   3.4e-12
+  min-degree        211032       68.9        4.55      0.350   8.0e-12
+  AMD               181802       10.5        3.28      0.284   4.2e-12
+
+[2D Laplacian 200x200]  n = 40000, nnz(upper) = 119600
+  ordering          nnz(L)   order ms   factor ms   solve ms     resid
+  natural          7960199       28.6      403.59     13.046   2.5e-11
+  RCM              5353100       22.7      207.80      9.132   1.9e-11
+  min-degree   (skipped: explicit elimination graph too slow at this size)
+  AMD               975890       43.8       31.53      1.686   4.2e-11
+
+[2D Laplacian 400x400]  n = 160000, nnz(upper) = 479200
+  ordering          nnz(L)   order ms   factor ms   solve ms     resid
+  natural         63840399      328.2   (factor skipped: too much fill)
+  RCM             42746200      184.9   (factor skipped: too much fill)
+  min-degree   (skipped: explicit elimination graph too slow at this size)
+  AMD              5036072      188.3      276.80      8.202   1.8e-10
+
+[portfolio KKT, 2000 assets x 20 factors]  n = 4041, nnz(upper) = 48061
+  ordering          nnz(L)   order ms   factor ms   solve ms     resid
+  natural          2085230        5.9      576.47      3.447   4.9e-11
+  RCM                44230        2.4        0.40      0.050   1.3e-11
+  min-degree         44230       62.9        0.40      0.052   3.1e-12
+  AMD                44230        2.5        0.39      0.079   3.1e-12
+  ADMM QP (AMD, adaptive rho): converged in 1350 iters, 1 refactors, 136.8 ms, objective -0.138211, sum(x)=1.000000, 573 names held
+  ADMM QP (fixed rho):         converged in 2360 iters, 231.0 ms, objective -0.138243
+
+[portfolio KKT, 10000 assets x 50 factors]  n = 20101, nnz(upper) = 540151
+  ordering          nnz(L)   order ms   factor ms   solve ms     resid
+  natural         51026325      160.4   (factor skipped: too much fill)
+  RCM               521325       27.6        8.08      0.567   1.4e-10
+  min-degree   (skipped: explicit elimination graph too slow at this size)
+  AMD               521325       26.8        8.20      0.729   1.7e-10
+  ADMM QP (AMD, adaptive rho): converged in 4730 iters, 1 refactors, 3962.1 ms, objective -0.169631, sum(x)=1.000000, 2991 names held
+  ADMM QP (fixed rho):         converged in 6350 iters, 5380.3 ms, objective -0.169838
+
+[portfolio KKT, 50000 assets x 100 factors]  n = 100201, nnz(upper) = 5200301
+  ordering          nnz(L)   order ms   factor ms   solve ms     resid
+  natural       1260130150     4063.8   (factor skipped: too much fill)
+  RCM              5105150      410.7      300.44      6.492   6.2e-10
+  min-degree   (skipped: explicit elimination graph too slow at this size)
+  AMD              5105150      350.2      244.02      7.928   1.3e-09
+  ADMM QP (AMD, adaptive rho): converged in 9910 iters, 0 refactors, 88436.4 ms, objective -0.208452, sum(x)=1.000000, 9361 names held
+  ADMM QP (fixed rho):         converged in 9910 iters, 97062.6 ms, objective -0.208452
+
+[dense reference] Cholesky of a full 2000x2000 covariance: 807 ms (naive loops)

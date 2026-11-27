@@ -1,0 +1,262 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+name: riscon-cpp-kernels CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu 24.04 x86_64 GCC (Release + ASan/UBSan + TSan + Header Check)
+            os: ubuntu-24.04
+            cc: gcc
+            cxx: g++
+          - name: Ubuntu 24.04 x86_64 Clang (Release + ASan/UBSan + TSan + Header Check)
+            os: ubuntu-24.04
+            cc: clang
+            cxx: clang++
+          - name: macOS arm64 AppleClang NEON (Release + ASan/UBSan + TSan + Header Check)
+            os: macos-15
+            cc: clang
+            cxx: clang++
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Print runner toolchain versions
+        env:
+          CXX: ${{ matrix.cxx }}
+        run: |
+          "$CXX" --version
+          cmake --version
+
+      - name: Verify every public header is self-contained (first include in empty TU)
+        env:
+          CXX: ${{ matrix.cxx }}
+        run: |
+          set -euo pipefail
+          for hdr in \
+            core21_columnar/include/qc/bitpack.hpp \
+            core21_columnar/include/qc/column.hpp \
+            core22_aad/include/qc/aad.hpp \
+            core22_aad/include/qc/mc_asian.hpp \
+            core24_sparse/include/qc/sparse.hpp \
+            core24_sparse/include/qc/ordering.hpp \
+            core24_sparse/include/qc/ldl.hpp \
+            core24_sparse/include/qc/qp_admm.hpp; do
+            echo "#include \"${hdr#*/include/}\"" | "$CXX" -std=c++20 -Wall -Wextra -Wpedantic -Werror \
+              -Icore21_columnar/include -Icore22_aad/include -Icore24_sparse/include \
+              -x c++ -fsyntax-only -
+          done
+          # Negative control: verify compile-time #error guards reject -ffast-math and -ffinite-math-only.
+          for flag in -ffast-math -ffinite-math-only; do
+            for hdr in \
+              core22_aad/include/qc/mc_asian.hpp \
+              core24_sparse/include/qc/ldl.hpp \
+              core24_sparse/include/qc/qp_admm.hpp; do
+              err_out=$(echo "#include \"${hdr#*/include/}\"" | "$CXX" -std=c++20 "$flag" \
+                -Icore21_columnar/include -Icore22_aad/include -Icore24_sparse/include \
+                -x c++ -fsyntax-only - 2>&1) && {
+                echo "FAIL: $hdr did not reject $flag" >&2
+                exit 1
+              }
+              grep -q "do not build with -ffast-math or -ffinite-math-only" <<<"$err_out" || {
+                echo "FAIL: $hdr failed under $flag without expected #error message:" >&2
+                echo "$err_out" >&2
+                exit 1
+              }
+            done
+          done
+
+      - name: Verify current-revision benchmark source SHA-256 stamps (Core 21/22/24) & add_subdirectory() consumer aliases
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, re, sys
+          from pathlib import Path
+          checks = {
+              "docs/bench21_current_m2max.txt": [
+                  "CMakeLists.txt",
+                  "core21_columnar/include/qc/bitpack.hpp",
+                  "core21_columnar/include/qc/column.hpp",
+                  "bench/bench_columnar.cpp",
+              ],
+              "docs/bench22_current_m2max.txt": [
+                  "CMakeLists.txt",
+                  "core22_aad/include/qc/aad.hpp",
+                  "core22_aad/include/qc/mc_asian.hpp",
+                  "bench/bench_aad.cpp",
+              ],
+              "docs/bench24_current_m2max.txt": [
+                  "CMakeLists.txt",
+                  "core24_sparse/include/qc/sparse.hpp",
+                  "core24_sparse/include/qc/ordering.hpp",
+                  "core24_sparse/include/qc/ldl.hpp",
+                  "core24_sparse/include/qc/qp_admm.hpp",
+                  "bench/bench_sparse.cpp",
+              ],
+          }
+          for doc_path, expected in checks.items():
+              records = {}
+              for line in Path(doc_path).read_text(encoding="utf-8").splitlines():
+                  m = re.match(r"^#\s+(\S+)\s+([0-9a-f]{64})\s*$", line)
+                  if m:
+                      p, h = m.group(1), m.group(2)
+                      if p in records:
+                          sys.exit(f"{doc_path}: duplicate SHA-256 provenance record for {p}")
+                      records[p] = h
+              if set(records.keys()) != set(expected):
+                  sys.exit(f"{doc_path}: provenance path set mismatch: got {sorted(records)} want {sorted(expected)}")
+              for p in expected:
+                  actual = hashlib.sha256(Path(p).read_bytes()).hexdigest()
+                  if records[p] != actual:
+                      sys.exit(f"{doc_path}: SHA-256 mismatch for {p}: doc={records[p]} actual={actual}")
+          print("BENCH21_22_24_PROVENANCE_EXACT_OK")
+          PY
+          tmp_c=$(mktemp -d)
+          trap 'rm -rf "$tmp_c"' EXIT
+          cat > "$tmp_c/CMakeLists.txt" <<EOF
+          cmake_minimum_required(VERSION 3.20)
+          project(consumer_smoke LANGUAGES CXX)
+          set(CMAKE_CXX_STANDARD 17)
+          set(CMAKE_CXX_STANDARD_REQUIRED ON)
+          set(CMAKE_CXX_EXTENSIONS OFF)
+          add_subdirectory("${PWD}" riscon_cpp_kernels)
+          add_executable(consumer_core21 c21.cpp)
+          target_link_libraries(consumer_core21 PRIVATE riscon_cpp_kernels::core21)
+          add_executable(consumer_core22 c22.cpp)
+          target_link_libraries(consumer_core22 PRIVATE riscon_cpp_kernels::core22)
+          add_executable(consumer_core24 c24.cpp)
+          target_link_libraries(consumer_core24 PRIVATE riscon_cpp_kernels::core24)
+          EOF
+          cat > "$tmp_c/c21.cpp" <<'EOF'
+          #if __cplusplus < 202002L
+          #error "riscon_cpp_kernels::core21 did not propagate cxx_std_20"
+          #endif
+          #include <cstdint>
+          #include "qc/column.hpp"
+          int main() {
+            const uint32_t v[4] = {1u, 2u, 3u, 4u};
+            auto c = qc::PackedColumn::build(v, 4);
+            return qc::sum_where_range(c, 2u, 3u).sum == 5u ? 0 : 1;
+          }
+          EOF
+          cat > "$tmp_c/c22.cpp" <<'EOF'
+          #if __cplusplus < 202002L
+          #error "riscon_cpp_kernels::core22 did not propagate cxx_std_20"
+          #endif
+          #include <cmath>
+          #include "qc/mc_asian.hpp"
+          int main() {
+            qc::mc::AsianMarket mk;
+            mk.spot = 100.0; mk.strike = 100.0; mk.maturity = 1.0;
+            mk.vol = {0.2, 0.2}; mk.rate = {0.03, 0.03};
+            auto g = qc::mc::price_and_greeks<qc::aad::AD>(mk, 32, 2);
+            return (std::isfinite(g.price) && g.price > 0.0 && std::isfinite(g.dspot)) ? 0 : 1;
+          }
+          EOF
+          cat > "$tmp_c/c24.cpp" <<'EOF'
+          #if __cplusplus < 202002L
+          #error "riscon_cpp_kernels::core24 did not propagate cxx_std_20"
+          #endif
+          #include "qc/qp_admm.hpp"
+          int main() {
+            auto P = qc::sp::from_triplets(1, 1, {{0, 0, 2.0}});
+            auto A = qc::sp::from_triplets(1, 1, {{0, 0, 1.0}});
+            auto r = qc::sp::solve_qp(P, {-1.0}, A, {0.0}, {1.0});
+            return r.converged ? 0 : 1;
+          }
+          EOF
+          cmake -S "$tmp_c" -B "$tmp_c/build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$tmp_c/build" --target consumer_core21 consumer_core22 consumer_core24 --parallel 4
+          "$tmp_c/build/consumer_core21"
+          "$tmp_c/build/consumer_core22"
+          "$tmp_c/build/consumer_core24"
+
+      - name: Configure & Build (Release)
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DQC_WERROR=ON
+          cmake --build build --parallel 4
+
+      - name: Verify QC_NATIVE=ON host-tuning configuration, flag propagation, and CTest
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: |
+          set -euo pipefail
+          cmake -S . -B build-native -DCMAKE_BUILD_TYPE=Release -DQC_NATIVE=ON -DQC_WERROR=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          grep -E '"command":.*(-march=native|-mcpu=native).*bench_columnar\.cpp' build-native/compile_commands.json
+          cmake --build build-native --parallel 4
+          ctest --test-dir build-native --no-tests=error --output-on-failure
+
+      - name: Run Core, Negative-Control Tests & Benchmark Self-Checks (Release)
+        run: |
+          set -euo pipefail
+          diff -u \
+            <(printf '%s\n' aad alloc_controls bench_cli_rejects columnar negative_controls sparse) \
+            <(ctest --test-dir build -N | awk '/^[[:space:]]*Test #[0-9]+:/ {print $3}' | sort)
+          ctest --test-dir build -E '^bench_cli_rejects$' --no-tests=error --output-on-failure
+          ./build/bench_columnar 100000
+          ./build/bench_aad 2000 12
+
+      - name: Benchmark CLI negative checks & bench_sparse --quick positive control (via CTest bench_cli_rejects)
+        run: ctest --test-dir build -R '^bench_cli_rejects$' --no-tests=error --output-on-failure
+
+      - name: Set Linux ASLR entropy compatible with TSan/ASan shadow mapping
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+
+      - name: Configure & Build (ASan + UBSan)
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: |
+          cmake -S . -B build-san -DCMAKE_BUILD_TYPE=RelWithDebInfo -DQC_SANITIZE=ON -DQC_WERROR=ON
+          cmake --build build-san --parallel 4
+
+      - name: Run Core, Negative-Control Tests & Benchmark Self-Checks (ASan + UBSan, halt_on_error=1)
+        env:
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+          ASAN_OPTIONS: halt_on_error=1
+        run: |
+          set -euo pipefail
+          diff -u \
+            <(printf '%s\n' aad bench_cli_rejects columnar negative_controls sparse) \
+            <(ctest --test-dir build-san -N | awk '/^[[:space:]]*Test #[0-9]+:/ {print $3}' | sort)
+          ctest --test-dir build-san -E '^bench_cli_rejects$' --no-tests=error --output-on-failure
+          ctest --test-dir build-san -R '^bench_cli_rejects$' --no-tests=error --output-on-failure
+          ./build-san/bench_columnar 100000
+          ./build-san/bench_aad 2000 12
+
+      - name: Configure, Build & Run ThreadSanitizer (concurrent workers & replay)
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+          TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+        run: |
+          set -euo pipefail
+          cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=RelWithDebInfo -DQC_TSAN=ON -DQC_WERROR=ON
+          cmake --build build-tsan --target test_aad test_negative_controls --parallel 4
+          ./build-tsan/test_aad
+          ./build-tsan/test_negative_controls

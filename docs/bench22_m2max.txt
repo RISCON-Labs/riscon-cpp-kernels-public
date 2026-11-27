@@ -1,0 +1,16 @@
+Asian call, 252 steps, 100000 paths, 505 inputs (spot, 252 vols, 252 rates)
+
+1 thread
+  price only (double)                        313.5 ms   (price 5.160894)
+  price + 505 greeks, AAD statement tape    1047.5 ms   3.3x price
+  price + 505 greeks, AAD operation tape    1288.2 ms   4.1x price
+  bump and revalue                        158625.4 ms   506x price (estimated, one-sided bumps)
+  tape per path: statement 505 nodes / 1261 entries, operation 1264 nodes / 2020 entries
+  peak tape memory: statement 54.5 KB, operation 90.9 KB
+
+12 threads
+  price only (double)                         45.1 ms
+  price + 505 greeks, AAD statement tape     140.4 ms   3.1x price
+
+consistency: max |vega_i| difference across tapes/threads = 3.86e-15
+delta 0.562646, total vega 22.495203, total rho 23.804135

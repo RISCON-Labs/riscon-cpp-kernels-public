@@ -1,0 +1,82 @@
+# Current-layout Core 21 measurements (Apple M2 Max, macOS arm64, 2026-11-27)
+# Build: Apple clang version 21.0.0 (clang-2100.4.1.1), Release (-DCMAKE_BUILD_TYPE=Release -DQC_WERROR=ON -DQC_NATIVE=OFF, libc++)
+# Revision provenance (SHA-256 of measured source files, configured to be checked 1-to-1 in .github/workflows/ci.yml):
+#   CMakeLists.txt                           faf0e4dacb2faa7fddf08e7343e78d24e595d0d2060dc7a424d4f16cec3c1ad0
+#   core21_columnar/include/qc/bitpack.hpp   1e19502ebaab6315b3c1663402a77dbe7912510bd301c317fad206f5f8ce0753
+#   core21_columnar/include/qc/column.hpp    c1fa310bbb16585e06ab54562485831dcba961e3d0809e94d75e8ce2f6d2da7e
+#   bench/bench_columnar.cpp                 331537c1b99a6f80928d1c1f4569102e33d1aab029be677f8755813273298253
+
+=== ./build/bench_columnar ===
+rows = 67108864 (268 MB as plain u32), best of 7
+
+[price random walk (ticks)]  packed 55.3 MB, ratio 4.85x, build 62 ms
+  decode packed -> u32                   7.58 ms    8.86 Grows/s
+  memcpy plain u32 (bandwidth ref)       4.83 ms   13.90 Grows/s
+ query narrow band  [5000112, 5000148]
+  filter plain u32, scalar no-vec       27.15 ms    2.47 Grows/s
+  filter plain u32, SIMD                 5.30 ms   12.67 Grows/s
+  filter packed+zonemap, SIMD            0.31 ms  219.31 Grows/s
+    zone map: skipped 521722, whole 254, decoded 2312 of 524288 blocks; hits 173384 (0.258%)
+  count+sum plain, scalar no-vec        47.43 ms    1.41 Grows/s
+  count+sum plain, compiler autovec     13.44 ms    4.99 Grows/s
+  count+sum packed+zonemap, SIMD         0.29 ms  233.29 Grows/s
+ query wide band  [4999344, 5000738]
+  filter plain u32, scalar no-vec       35.71 ms    1.88 Grows/s
+  filter plain u32, SIMD                 5.48 ms   12.25 Grows/s
+  filter packed+zonemap, SIMD            0.34 ms  197.57 Grows/s
+    zone map: skipped 479553, whole 42483, decoded 2252 of 524288 blocks; hits 5579983 (8.315%)
+  count+sum plain, scalar no-vec        47.27 ms    1.42 Grows/s
+  count+sum plain, compiler autovec     13.37 ms    5.02 Grows/s
+  count+sum packed+zonemap, SIMD         1.27 ms   53.00 Grows/s
+ 12 threads, count+sum wide-band query
+  plain, compiler autovec                5.52 ms   12.15 Grows/s
+  packed+zonemap, SIMD                   0.88 ms   75.98 Grows/s
+ plain f64 column, narrow-band query
+  filter f64, scalar no-vec             38.96 ms    1.72 Grows/s
+  filter f64, SIMD                      12.73 ms    5.27 Grows/s
+
+[uniform 12-bit (e.g. qty)]  packed 109.6 MB, ratio 2.45x, build 52 ms
+  decode packed -> u32                   6.71 ms   10.00 Grows/s
+  memcpy plain u32 (bandwidth ref)       4.77 ms   14.06 Grows/s
+ query narrow band  [2045, 2086]
+  filter plain u32, scalar no-vec       31.48 ms    2.13 Grows/s
+  filter plain u32, SIMD                 5.31 ms   12.63 Grows/s
+  filter packed+zonemap, SIMD            8.47 ms    7.92 Grows/s
+    zone map: skipped 0, whole 0, decoded 524288 of 524288 blocks; hits 688584 (1.026%)
+  count+sum plain, scalar no-vec        47.15 ms    1.42 Grows/s
+  count+sum plain, compiler autovec     13.31 ms    5.04 Grows/s
+  count+sum packed+zonemap, SIMD         9.43 ms    7.12 Grows/s
+ query wide band  [1023, 3070]
+  filter plain u32, scalar no-vec      229.32 ms    0.29 Grows/s
+  filter plain u32, SIMD                 5.34 ms   12.56 Grows/s
+  filter packed+zonemap, SIMD            8.60 ms    7.80 Grows/s
+    zone map: skipped 0, whole 0, decoded 524288 of 524288 blocks; hits 33560651 (50.009%)
+  count+sum plain, scalar no-vec        47.65 ms    1.41 Grows/s
+  count+sum plain, compiler autovec     13.42 ms    5.00 Grows/s
+  count+sum packed+zonemap, SIMD         9.54 ms    7.03 Grows/s
+ 12 threads, count+sum wide-band query
+  plain, compiler autovec                2.63 ms   25.51 Grows/s
+  packed+zonemap, SIMD                   1.76 ms   38.03 Grows/s
+
+[uniform 32-bit (worst case)]  packed 277.3 MB, ratio 0.97x, build 69 ms
+  decode packed -> u32                   8.87 ms    7.57 Grows/s
+  memcpy plain u32 (bandwidth ref)       4.82 ms   13.93 Grows/s
+ query narrow band  [2148423150, 2191822659]
+  filter plain u32, scalar no-vec       31.80 ms    2.11 Grows/s
+  filter plain u32, SIMD                 5.39 ms   12.45 Grows/s
+  filter packed+zonemap, SIMD            6.31 ms   10.64 Grows/s
+    zone map: skipped 0, whole 0, decoded 524288 of 524288 blocks; hits 678449 (1.011%)
+  count+sum plain, scalar no-vec        47.90 ms    1.40 Grows/s
+  count+sum plain, compiler autovec     14.24 ms    4.71 Grows/s
+  count+sum packed+zonemap, SIMD         8.66 ms    7.75 Grows/s
+ query wide band  [1075408555, 3219440592]
+  filter plain u32, scalar no-vec      226.14 ms    0.30 Grows/s
+  filter plain u32, SIMD                 5.50 ms   12.20 Grows/s
+  filter packed+zonemap, SIMD            6.25 ms   10.74 Grows/s
+    zone map: skipped 0, whole 0, decoded 524288 of 524288 blocks; hits 33500211 (49.919%)
+  count+sum plain, scalar no-vec        46.88 ms    1.43 Grows/s
+  count+sum plain, compiler autovec     14.24 ms    4.71 Grows/s
+  count+sum packed+zonemap, SIMD         8.46 ms    7.94 Grows/s
+ 12 threads, count+sum wide-band query
+  plain, compiler autovec                2.69 ms   24.90 Grows/s
+  packed+zonemap, SIMD                   2.63 ms   25.53 Grows/s

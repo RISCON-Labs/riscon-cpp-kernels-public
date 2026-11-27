@@ -1,0 +1,75 @@
+# Current-layout Core 24 measurements (Apple M2 Max, macOS arm64, 2026-11-27)
+# Build: Apple clang version 21.0.0 (clang-2100.4.1.1), Release (-DCMAKE_BUILD_TYPE=Release -DQC_WERROR=ON -DQC_NATIVE=OFF, libc++)
+# Revision provenance (SHA-256 of measured source files, configured to be checked 1-to-1 in .github/workflows/ci.yml):
+#   CMakeLists.txt                           faf0e4dacb2faa7fddf08e7343e78d24e595d0d2060dc7a424d4f16cec3c1ad0
+#   core24_sparse/include/qc/sparse.hpp      3c7406081a50fbfaf64e1dd3d7ecb56af6e56c2c5a27e3112dd17d9b3f26ad16
+#   core24_sparse/include/qc/ordering.hpp    53c5c757cb4c8d0f64ac9f1db6900b06dfe599f7cdb15dea653eb12fa9835ff6
+#   core24_sparse/include/qc/ldl.hpp         3d8ce7c0f014d40cb36b479a431b0ecc69798eb7aca37373598b7e4f0707e5b5
+#   core24_sparse/include/qc/qp_admm.hpp     b68e3bdb5d8dc98240cc2d30877dec8b8d6a235bee3563b4cedbefd0979107ec
+#   bench/bench_sparse.cpp                   fd0e38ba1b79428a520e673ae257f20225e8a435c439f13577ac8a3035c0273f
+
+=== ./build/bench_sparse ===
+
+[2D Laplacian 50x50]  n = 2500, nnz(upper) = 7400 (analyze: single-shot; factor/solve: best of 3)
+  ordering          nnz(L) analyze ms   factor ms   solve ms     resid
+  natural           122549        0.4        1.92      0.188   6.5e-13
+  RCM                84525        0.8        1.18      0.149   4.5e-13
+  min-degree         35769        7.5        0.89      0.067   7.4e-13
+  AMD                32801        2.5        0.77      0.062   6.8e-13
+  checks completed: 4 of 4 orderings (AMD ok)
+
+[2D Laplacian 100x100]  n = 10000, nnz(upper) = 29800 (analyze: single-shot; factor/solve: best of 3)
+  ordering          nnz(L) analyze ms   factor ms   solve ms     resid
+  natural           990099        2.7       27.47      1.438   4.2e-12
+  RCM               671550        3.7       14.75      1.052   3.1e-12
+  min-degree        211032       74.0        7.33      0.356   8.2e-12
+  AMD               181802        9.8        5.63      0.332   4.1e-12
+  checks completed: 4 of 4 orderings (AMD ok)
+
+[2D Laplacian 200x200]  n = 40000, nnz(upper) = 119600 (analyze: single-shot; factor/solve: best of 3)
+  ordering          nnz(L) analyze ms   factor ms   solve ms     resid
+  natural          7960199       19.9      441.35     11.301   2.5e-11
+  RCM              5353100       21.9      221.19      7.816   1.9e-11
+  min-degree   (skipped: explicit elimination graph too slow at this size)
+  AMD               975890       37.6       40.26      1.591   3.7e-11
+  checks completed: 3 of 4 orderings (AMD ok)
+
+[2D Laplacian 400x400]  n = 160000, nnz(upper) = 479200 (analyze: single-shot; factor/solve: best of 3)
+  ordering          nnz(L) analyze ms   factor ms   solve ms     resid
+  natural         63840399      146.8   (factor skipped: too much fill)
+  RCM             42746200      133.1   (factor skipped: too much fill)
+  min-degree   (skipped: explicit elimination graph too slow at this size)
+  AMD              5036072      167.3      318.31      8.001   2.0e-10
+  checks completed: 1 of 4 orderings (AMD ok)
+
+[portfolio KKT, 2000 assets x 20 factors]  n = 4041, nnz(upper) = 48061 (analyze: single-shot; factor/solve: best of 3)
+  ordering          nnz(L) analyze ms   factor ms   solve ms     resid
+  natural          2085230        5.3      583.98      3.019   2.1e-11
+  RCM                44230        2.7        1.07      0.213   1.3e-12
+  min-degree         44230       64.3        1.06      0.208   1.5e-11
+  AMD                44230        2.6        1.03      0.250   1.5e-11
+  checks completed: 4 of 4 orderings (AMD ok)
+  ADMM QP (AMD, adaptive rho): converged in 1740 iters, 1 refactors, 476.9 ms, objective -0.144997, sum(x)=1.000000, 343 names held (kkt=ok)
+  ADMM QP (fixed rho):         converged in 2060 iters, 565.6 ms, objective -0.145095, sum(x)=1.000000, 356 names held (kkt=ok)
+
+[portfolio KKT, 10000 assets x 50 factors]  n = 20101, nnz(upper) = 540151 (analyze: single-shot; factor/solve: best of 3)
+  ordering          nnz(L) analyze ms   factor ms   solve ms     resid
+  natural         51026325      125.3   (factor skipped: too much fill)
+  RCM               521325       30.2       14.54      2.337   2.1e-10
+  min-degree   (skipped: explicit elimination graph too slow at this size)
+  AMD               521325       28.2       14.79      2.539   1.1e-10
+  checks completed: 2 of 4 orderings (AMD ok)
+  ADMM QP (AMD, adaptive rho): converged in 3620 iters, 1 refactors, 9679.4 ms, objective -0.172258, sum(x)=1.000000, 2918 names held (kkt=ok)
+  ADMM QP (fixed rho):         converged in 6140 iters, 16946.9 ms, objective -0.172353, sum(x)=1.000000, 2908 names held (kkt=ok)
+
+[portfolio KKT, 50000 assets x 100 factors]  n = 100201, nnz(upper) = 5200301 (analyze: single-shot; factor/solve: best of 3)
+  ordering          nnz(L) analyze ms   factor ms   solve ms     resid
+  natural       1260130150     2973.0   (factor skipped: too much fill)
+  RCM              5105150      360.2      253.40     23.801   4.9e-10
+  min-degree   (skipped: explicit elimination graph too slow at this size)
+  AMD              5105150      310.1      256.52     24.434   8.6e-10
+  checks completed: 2 of 4 orderings (AMD ok)
+  ADMM QP (AMD, adaptive rho): converged in 9470 iters, 0 refactors, 254242.2 ms, objective -0.198349, sum(x)=1.000000, 10418 names held (kkt=ok)
+  ADMM QP (fixed rho):         converged in 9470 iters, 258298.8 ms, objective -0.198349, sum(x)=1.000000, 10418 names held (kkt=ok)
+
+[dense reference] Cholesky of a asset-count-matched synthetic 2000x2000 SPD matrix: 1182 ms (naive loops, verified=ok)

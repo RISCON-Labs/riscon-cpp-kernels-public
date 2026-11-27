@@ -1,0 +1,73 @@
+rows = 67108864 (268 MB as plain u32), best of 7
+
+[price random walk (ticks)]  packed 53.2 MB, ratio 5.04x, build 58 ms
+  decode packed -> u32                   7.49 ms    8.96 Grows/s
+  memcpy plain u32 (bandwidth ref)       4.86 ms   13.81 Grows/s
+ query ~1% rows  [5000112, 5000148]
+  filter plain u32, scalar no-vec       26.91 ms    2.49 Grows/s
+  filter plain u32, SIMD                 5.30 ms   12.65 Grows/s
+  filter packed+zonemap, SIMD            0.32 ms  210.65 Grows/s
+    zone map: skipped 521722, whole 254, decoded 2312 of 524288 blocks; hits 173384
+  count+sum plain, scalar no-vec        47.30 ms    1.42 Grows/s
+  count+sum plain, compiler autovec     12.66 ms    5.30 Grows/s
+  count+sum packed+zonemap, SIMD         0.31 ms  215.64 Grows/s
+ query ~50% rows  [4999344, 5000738]
+  filter plain u32, scalar no-vec       34.59 ms    1.94 Grows/s
+  filter plain u32, SIMD                 5.43 ms   12.35 Grows/s
+  filter packed+zonemap, SIMD            0.33 ms  204.78 Grows/s
+    zone map: skipped 479553, whole 42483, decoded 2252 of 524288 blocks; hits 5579983
+  count+sum plain, scalar no-vec        47.87 ms    1.40 Grows/s
+  count+sum plain, compiler autovec     13.94 ms    4.81 Grows/s
+  count+sum packed+zonemap, SIMD         1.39 ms   48.25 Grows/s
+ 12 threads, count+sum ~50% query
+  plain, compiler autovec                2.39 ms   28.11 Grows/s
+  packed+zonemap, SIMD                   0.41 ms  163.03 Grows/s
+ plain f64 column, ~1% query
+  filter f64, scalar no-vec             40.51 ms    1.66 Grows/s
+  filter f64, SIMD                      13.44 ms    4.99 Grows/s
+
+[uniform 12-bit (e.g. qty)]  packed 107.5 MB, ratio 2.50x, build 77 ms
+  decode packed -> u32                   6.99 ms    9.60 Grows/s
+  memcpy plain u32 (bandwidth ref)       4.95 ms   13.55 Grows/s
+ query ~1% rows  [2045, 2086]
+  filter plain u32, scalar no-vec       31.62 ms    2.12 Grows/s
+  filter plain u32, SIMD                 5.57 ms   12.06 Grows/s
+  filter packed+zonemap, SIMD            8.80 ms    7.63 Grows/s
+    zone map: skipped 0, whole 0, decoded 524288 of 524288 blocks; hits 688584
+  count+sum plain, scalar no-vec        48.30 ms    1.39 Grows/s
+  count+sum plain, compiler autovec     13.48 ms    4.98 Grows/s
+  count+sum packed+zonemap, SIMD        10.40 ms    6.45 Grows/s
+ query ~50% rows  [1023, 3070]
+  filter plain u32, scalar no-vec      218.84 ms    0.31 Grows/s
+  filter plain u32, SIMD                 5.27 ms   12.75 Grows/s
+  filter packed+zonemap, SIMD            8.47 ms    7.92 Grows/s
+    zone map: skipped 0, whole 0, decoded 524288 of 524288 blocks; hits 33560651
+  count+sum plain, scalar no-vec        45.68 ms    1.47 Grows/s
+  count+sum plain, compiler autovec     12.78 ms    5.25 Grows/s
+  count+sum packed+zonemap, SIMD         9.99 ms    6.72 Grows/s
+ 12 threads, count+sum ~50% query
+  plain, compiler autovec                2.42 ms   27.74 Grows/s
+  packed+zonemap, SIMD                   1.85 ms   36.25 Grows/s
+
+[uniform 32-bit (worst case)]  packed 275.3 MB, ratio 0.98x, build 83 ms
+  decode packed -> u32                   8.85 ms    7.58 Grows/s
+  memcpy plain u32 (bandwidth ref)       4.99 ms   13.44 Grows/s
+ query ~1% rows  [2148423150, 2191822659]
+  filter plain u32, scalar no-vec       30.96 ms    2.17 Grows/s
+  filter plain u32, SIMD                 5.47 ms   12.26 Grows/s
+  filter packed+zonemap, SIMD            6.50 ms   10.32 Grows/s
+    zone map: skipped 0, whole 0, decoded 524288 of 524288 blocks; hits 678449
+  count+sum plain, scalar no-vec        48.19 ms    1.39 Grows/s
+  count+sum plain, compiler autovec     12.92 ms    5.19 Grows/s
+  count+sum packed+zonemap, SIMD        11.56 ms    5.80 Grows/s
+ query ~50% rows  [1075408555, 3219440592]
+  filter plain u32, scalar no-vec      224.05 ms    0.30 Grows/s
+  filter plain u32, SIMD                 5.45 ms   12.30 Grows/s
+  filter packed+zonemap, SIMD            6.57 ms   10.21 Grows/s
+    zone map: skipped 0, whole 0, decoded 524288 of 524288 blocks; hits 33500211
+  count+sum plain, scalar no-vec        48.54 ms    1.38 Grows/s
+  count+sum plain, compiler autovec     13.56 ms    4.95 Grows/s
+  count+sum packed+zonemap, SIMD        11.26 ms    5.96 Grows/s
+ 12 threads, count+sum ~50% query
+  plain, compiler autovec                2.43 ms   27.57 Grows/s
+  packed+zonemap, SIMD                   2.55 ms   26.36 Grows/s
